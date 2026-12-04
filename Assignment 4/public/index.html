@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f1f5f9; color: #172033; }
+    header { background: #142b4a; color: white; padding: 22px 7%; }
+    header h1 { margin: 0; }
+    main { max-width: 1050px; margin: 28px auto; padding: 0 18px; display: grid; grid-template-columns: repeat(auto-fit,minmax(290px,1fr)); gap: 18px; }
+    section { background: white; padding: 22px; border-radius: 12px; box-shadow: 0 4px 18px #17203312; }
+    h2 { margin-top: 0; color: #173b65; }
+    input, textarea, button { width: 100%; padding: 11px; margin: 7px 0; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+    textarea { min-height: 75px; resize: vertical; }
+    button { background: #1769aa; color: white; border: 0; cursor: pointer; font-weight: bold; }
+    button:hover { background: #105486; }
+    .muted { color: #64748b; font-size: 13px; }
+    #status { padding: 10px; background: #eaf3fb; border-radius: 7px; white-space: pre-wrap; }
+    #notes, #messages { max-height: 210px; overflow: auto; }
+    .item { padding: 9px; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header><h1>Secure Connect</h1><p>Secure notes and real-time communication</p></header>
+  <main>
+    <section>
+      <h2>Account</h2>
+      <input id="username" placeholder="Username (for signup)">
+      <input id="email" type="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Password (minimum 6 characters)">
+      <button onclick="signup()">Sign up</button>
+      <button onclick="login()">Log in</button>
+      <button onclick="logout()">Log out</button>
+      <p class="muted">Your JWT is stored in this page session's memory only.</p>
+      <div id="status">Not logged in</div>
+    </section>
+    <section>
+      <h2>Personal Notes</h2>
+      <input id="noteTitle" placeholder="Note title">
+      <textarea id="noteContent" placeholder="Write your note"></textarea>
+      <button onclick="createNote()">Create note</button>
+      <button onclick="loadNotes()">Refresh my notes</button>
+      <div id="notes"></div>
+    </section>
+    <section>
+      <h2>Live Chat</h2>
+      <input id="room" value="general" placeholder="Room name">
+      <button onclick="joinRoom()">Join room</button>
+      <div id="messages"></div>
+      <input id="chatText" placeholder="Type a message">
+      <button onclick="sendMessage()">Send message</button>
+      <p class="muted">Chat requires a successful login and a valid JWT.</p>
+    </section>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let token = "";
+    let socket = null;
+    const statusBox = document.getElementById("status");
+    function showStatus(message) { statusBox.textContent = message; }
+
+    async function api(path, method = "GET", body) {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = "Bearer " + token;
+      const response = await fetch("/api" + path, {
+        method, headers, body: body ? JSON.stringify(body) : undefined
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Request failed");
+      return result;
+    }
+
+    async function signup() {
+      try {
+        const result = await api("/auth/signup", "POST", {
+          username: document.getElementById("username").value,
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        });
+        showStatus(result.message + ". Now log in.");
+      } catch (error) { showStatus(error.message); }
+    }
+
+    async function login() {
+      try {
+        const result = await api("/auth/login", "POST", {
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        });
+        token = result.token;
+        showStatus("Logged in as " + result.user.username + " (" + result.user.role + ")");
+        connectChat();
+        loadNotes();
+      } catch (error) { showStatus(error.message); }
+    }
+
+    function connectChat() {
+      if (socket) socket.disconnect();
+      socket = io({ auth: { token } });
+      socket.on("connect", () => showStatus("Logged in. Real-time chat connected."));
+      socket.on("connect_error", error => showStatus("Chat error: " + error.message));
+      socket.on("joined-room", data => addMessage("Joined room: " + data.room));
+      socket.on("chat-message", message => addMessage(message.username + ": " + message.text));
+      socket.on("chat-error", message => addMessage("Error: " + message));
+    }
+
+    function logout() {
+      if (socket) socket.disconnect();
+      socket = null;
+      token = "";
+      document.getElementById("notes").innerHTML = "";
+      showStatus("Logged out");
+    }
+
+    async function createNote() {
+      try {
+        const result = await api("/notes", "POST", {
+          title: document.getElementById("noteTitle").value,
+          content: document.getElementById("noteContent").value
+        });
+        showStatus(result.message);
+        loadNotes();
+      } catch (error) { showStatus(error.message); }
+    }
+
+    async function loadNotes() {
+      try {
+        const result = await api("/notes");
+        const container = document.getElementById("notes");
+        container.innerHTML = "";
+        result.notes.forEach(note => {
+          const div = document.createElement("div");
+          div.className = "item";
+          const strong = document.createElement("strong");
+          strong.textContent = note.title;
+          const p = document.createElement("p");
+          p.textContent = note.content;
+          const remove = document.createElement("button");
+          remove.textContent = "Delete";
+          remove.onclick = () => deleteNote(note.id);
+          div.append(strong, p, remove);
+          container.appendChild(div);
+        });
+      } catch (error) { showStatus(error.message); }
+    }
+
+    async function deleteNote(id) {
+      try { await api("/notes/" + id, "DELETE"); loadNotes(); }
+      catch (error) { showStatus(error.message); }
+    }
+
+    function joinRoom() {
+      if (!socket) return showStatus("Please log in first");
+      socket.emit("join-room", document.getElementById("room").value);
+    }
+
+    function sendMessage() {
+      if (!socket) return showStatus("Please log in first");
+      socket.emit("chat-message", {
+        room: document.getElementById("room").value || "general",
+        text: document.getElementById("chatText").value
+      });
+      document.getElementById("chatText").value = "";
+    }
+
+    function addMessage(message) {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.textContent = message;
+      const container = document.getElementById("messages");
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
+</body>
+</html>
