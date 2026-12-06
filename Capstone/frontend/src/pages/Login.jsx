@@ -22,12 +22,21 @@ export default function Login({ onAuth }) {
 
   return (
     <div className="auth">
-      <form className="card" onSubmit={submit}>
-        <h1>Paisa</h1>
-        <p className="muted">Know where your money goes.</p>
-        {mode === 'register' && <label>Name<input value={f.name} onChange={set('name')} /></label>}
-        <label>Email<input type="email" value={f.email} onChange={set('email')} /></label>
-        <label>Password<input type="password" value={f.password} onChange={set('password')} /></label>
+      <section className="auth-art">
+        <div className="brand"><span className="logo">&#8377;</span>Paisa</div>
+        <h1>Know where your money goes.</h1>
+        <p>Log income and spending, set a limit for each category, and save towards things you actually want.</p>
+        <ul>
+          <li>Warnings before you overspend</li>
+          <li>Savings goals with a monthly target</li>
+          <li>Export everything to CSV</li>
+        </ul>
+      </section>
+      <form className="auth-form" onSubmit={submit}>
+        <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
+        {mode === 'register' && <label>Name<input value={f.name} onChange={set('name')} autoComplete="name" /></label>}
+        <label>Email<input type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
+        <label>Password<input type="password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
         {err && <p className="error">{err}</p>}
         <button disabled={busy}>{mode === 'login' ? 'Log in' : 'Create account'}</button>
         <button type="button" className="ghost" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErr(''); }}>

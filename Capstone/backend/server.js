@@ -18,6 +18,8 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/transactions', require('./routes/transactions'));
 app.use('/api/budgets', require('./routes/budgets'));
+app.use('/api/goals', require('./routes/goals'));
+app.use('/api/seed', require('./routes/seed'));
 app.use('/api/admin', require('./routes/admin'));
 
 app.use((err, req, res, next) => {

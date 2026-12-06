@@ -61,7 +61,17 @@ router.get('/summary', async (req, res, next) => {
       const g = (t) => trendRaw.find((x) => x._id.m === k && x._id.t === t)?.total || 0;
       return { month: k, income: g('income'), expense: g('expense') };
     });
-    res.json({ month, income: sum('income'), expense: sum('expense'), balance: sum('income') - sum('expense'),
+    const income = sum('income'), expense = sum('expense');
+    const now = new Date();
+    const days = month === now.toISOString().slice(0, 7) ? now.getUTCDate() : new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const insights = {
+      savingsRate: income ? Math.round(((income - expense) / income) * 100) : 0,
+      prevExpense: trend[4].expense,
+      topCategory: cats[0]?._id || null,
+      dailyAvg: Math.round(expense / days),
+    };
+    const hasSample = !!(await T.exists({ user: uid, sample: true }));
+    res.json({ month, income, expense, balance: income - expense, insights, hasSample,
       byCategory: cats.map((c) => ({ category: c._id, total: c.total })), trend });
   } catch (e) { next(e); }
 });

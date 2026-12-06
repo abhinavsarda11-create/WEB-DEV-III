@@ -6,4 +6,5 @@ module.exports = mongoose.model('Transaction', new mongoose.Schema({
   category: { type: String, required: true, trim: true },
   note: { type: String, trim: true, default: '' },
   date: { type: Date, default: Date.now },
+  sample: { type: Boolean, default: false },
 }, { timestamps: true }));

@@ -5,12 +5,14 @@ A MERN app to record income and expenses, set monthly budgets and understand spe
 ## Features
 - Signup, login, logout (JWT + bcrypt), role-based access (user / admin)
 - Add, edit, delete transactions; filter by type, category, date range, note search
-- Dashboard with monthly totals, spending-by-category pie chart and 6-month income vs expense chart
+- Dashboard: balance hero, savings rate, change vs last month, top category, daily average, category donut, 6-month chart, recent activity
 - Monthly budgets per category
-- **Extra 1:** Budget alerts - warning at 80% and "over budget" at 100% (dashboard banner + progress bars)
-- **Extra 2:** Export the filtered transaction history as CSV
-- Admin page (admin role only) with user and transaction counts
-- Validation on both frontend and backend (express-validator)
+- **Extra 1:** Budget alerts at 80% and 100% (dashboard banner + progress bars)
+- **Extra 2:** CSV export of the filtered history
+- **Extra 3:** Savings goals with deadline, "save X a month" hint, add or take out money
+- **Extra 4:** One-click sample data (3 months of transactions, budgets and goals) that can be removed again
+- Light and dark mode, responsive layout
+- Admin page (admin role only), validation on frontend and backend
 
 ## Tech stack
 React (Vite), Recharts, Node.js, Express, MongoDB (Mongoose), JWT
@@ -36,8 +38,8 @@ The account registered with `ADMIN_EMAIL` becomes the admin.
 | DELETE | /api/budgets/:id | owner only |
 | GET | /api/admin/stats | admin only |
 
-## Deployment (all on Vercel + MongoDB Atlas)
-1. Atlas: Network Access allow 0.0.0.0/0, copy the connection string.
-2. Backend: import the repo in Vercel, Root Directory `backend`. Env vars: `MONGO_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `CLIENT_URL` (add after step 3).
-3. Frontend: new Vercel project, Root Directory `frontend`, Framework Vite, env `VITE_API_URL=https://<backend>.vercel.app/api`.
-4. Set `CLIENT_URL` on the backend to the frontend URL and redeploy the backend.
+## Deployment (one Vercel project for frontend + backend)
+1. Push the repo to GitHub. Atlas: Network Access allow 0.0.0.0/0.
+2. Vercel: Add New Project, import the repo, keep Root Directory as the repo root and Framework Preset "Other".
+3. Env vars: `MONGO_URI`, `JWT_SECRET`, `ADMIN_EMAIL`. No CORS or API URL setup is needed because the site and `/api` share one domain.
+4. Deploy. Check `https://<project>.vercel.app/api/health`.
